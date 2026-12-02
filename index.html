@@ -1283,7 +1283,11 @@
             /* conferência completa a cada 5 minutos (caso algum aviso em tempo real se perca) */
             pollTimer = setInterval(() => { if (!document.hidden) agendarRecarga(); }, 300000);
         }
-        function pararTempoReal() { if (canal && sb) sb.removeChannel(canal).catch(() => {}); canal = null; clearInterval(pollTimer); }
+        function pararTempoReal() {
+            if (canal && sb) sb.removeChannel(canal).catch(() => {});
+            canal = null; clearInterval(pollTimer); clearTimeout(reloadTimer);
+            recargaFila = new Set(); recargaTudo = false;
+        }
         document.addEventListener('visibilitychange', () => { if (!document.hidden && currentUserLoggedIn) agendarRecarga(); });
 
         /* ---------- navegação ---------- */
@@ -1552,13 +1556,17 @@
             }
             /* ainda sem as tabelas principais (ex.: logo após entrar): busca tudo */
             if (ESSENCIAIS.some(t => !cacheDados[t])) lista = Object.keys(CARGAS);
+            const sessao = sessionUid;
             carregando = (async () => {
                 try {
                     const res = await Promise.all(lista.map(t => CARGAS[t]().then(r => r, e => ({ data: null, error: e }))));
+                    /* o usuário saiu (ou trocou de usuário) enquanto os dados chegavam: descarta esta carga */
+                    if (!currentUserLoggedIn || sessionUid !== sessao) return;
                     lista.forEach((t, i) => { cacheDados[t] = res[i]; });
                     const erro = ESSENCIAIS.map(t => cacheDados[t] && cacheDados[t].error).find(Boolean);
                     if (erro) throw erro;
-                    const dado = t => cacheDados[t].data || [];
+                    if (ESSENCIAIS.some(t => !cacheDados[t])) { setTimeout(() => loadAllData(), 0); return; }
+                    const dado = t => (cacheDados[t] && cacheDados[t].data) || [];
                     globalTransactions = dado('transactions').map(f => ({ ...f, amount: Number(f.amount) || 0 }));
                     globalSuppliers = dado('suppliers').map(s => ({ id: s.id, name: s.name, service: s.service, contactName: s.contact_name, contactPhone: s.contact_phone, contractStatus: s.contract_status, monthlyValue: Number(s.monthly_value) || 0, expiryDate: s.expiry_date, contractLink: s.contract_link }));
                     const users = dado('perfis'); globalUsers = users;
@@ -1581,7 +1589,7 @@
                     carregarDocumentos(opc('documentos'));
                     carregarContratos(opc('contratos'));
                     renderAll(dado('audit_logs'));
-                } catch (err) { console.error(err); showToast(errMsg(err), true); }
+                } catch (err) { console.error(err); if (currentUserLoggedIn && sessionUid === sessao) showToast(errMsg(err), true); }
                 finally { carregando = null; }
             })();
             return carregando;
