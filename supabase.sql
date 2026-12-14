@@ -446,6 +446,15 @@ create policy bv_docs_enviar  on storage.objects for insert to authenticated wit
 create policy bv_docs_alterar on storage.objects for update to authenticated using (bucket_id = 'documentos' and public.pode('users'));
 create policy bv_docs_apagar  on storage.objects for delete to authenticated using (bucket_id = 'documentos' and public.pode('users'));
 
+-- Orçamentos enviados pelos fornecedores (pasta "orcamentos" dentro do bucket documentos).
+-- Enviar, baixar e apagar: quem tem a tela Orçamentos (quotes).
+drop policy if exists bv_orc_ler     on storage.objects;
+drop policy if exists bv_orc_enviar  on storage.objects;
+drop policy if exists bv_orc_apagar  on storage.objects;
+create policy bv_orc_ler     on storage.objects for select to authenticated using (bucket_id = 'documentos' and name like 'orcamentos/%' and public.pode('quotes'));
+create policy bv_orc_enviar  on storage.objects for insert to authenticated with check (bucket_id = 'documentos' and name like 'orcamentos/%' and public.pode('quotes'));
+create policy bv_orc_apagar  on storage.objects for delete to authenticated using (bucket_id = 'documentos' and name like 'orcamentos/%' and public.pode('quotes'));
+
 -- ---------- Estoque: saldo calculado pelo banco ----------
 -- Cada entrada soma, cada saída subtrai (sem deixar ficar negativo) e o ajuste
 -- de inventário troca o saldo pela quantidade contada.
