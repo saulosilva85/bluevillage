@@ -103,6 +103,7 @@ O menu **Documentos** (abaixo de Orçamentos) tem duas abas:
 - O **Síndico** e o usuário **admin** sempre têm acesso total (não dá para tirar).
 - Padrão inicial: Subsíndico, Conselho Fiscal e Administrativo acessam tudo; o **Supervisor** acessa só **Manutenção, Fornecedores, Orçamentos, Documentos e Estoque** (sem Dashboard, Financeiro, Usuários e Banco & Logs).
 - O menu e as telas só aparecem depois que as permissões de quem entrou são carregadas. Assim, nenhum perfil vê por um instante os menus que não pode acessar (ex.: Gestão de Usuários ou Banco & Logs) ao abrir ou atualizar a página. Se as permissões não carregarem por falha de conexão, nenhuma tela extra aparece: basta atualizar a página.
+- **Atualizar a página** mantém a tela em que você estava (ex.: Financeiro continua no Financeiro). Enquanto a sessão é verificada aparece apenas *Carregando...*, sem piscar a tela de login. Ao sair, a tela guardada é esquecida.
 - O menu mostra apenas as telas liberadas, e o usuário entra direto na primeira delas. Se a função não tiver nenhuma tela, aparece o aviso *Sem telas liberadas*.
 - Mudanças valem na hora, também para quem já está com o sistema aberto em outro aparelho.
 - A proteção também está no banco: sem a permissão, o Supabase não entrega nem deixa gravar os dados da tela (ex.: quem não tem Financeiro nem Dashboard não consegue ler as movimentações). Só quem tem **Gestão de Usuários** pode mudar permissões, funções e usuários.
