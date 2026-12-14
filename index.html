@@ -895,7 +895,17 @@
             <form id="form-finance" onsubmit="saveTransaction(event)" class="space-y-4" autocomplete="off">
                 <input type="hidden" id="fin-id">
                 <input type="text" id="fin-desc" placeholder="Descrição" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
-                <input type="text" id="fin-cat" placeholder="Categoria" required class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
+                <div>
+                    <label class="campo-label" for="fin-cat">Categoria</label>
+                    <select id="fin-cat" onchange="document.getElementById('fin-cat-outra').classList.toggle('hidden', this.value !== 'OUTRA')" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
+                        <option value="">Selecione a categoria...</option>
+                        <option value="Contrato Fixo">Contrato Fixo</option>
+                        <option value="Avulso">Avulso</option>
+                        <option value="Concessionárias">Concessionárias</option>
+                        <option value="OUTRA">Outra (digitar...)</option>
+                    </select>
+                    <input type="text" id="fin-cat-outra" placeholder="Nome da categoria" class="hidden mt-2 w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
+                </div>
                 <div>
                     <label class="campo-label" for="fin-account">Conta</label>
                     <select id="fin-account" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
@@ -1344,6 +1354,7 @@
                 document.getElementById('fin-modal-title').innerText = "Nova Movimentação Financeira";
                 document.getElementById('form-finance').reset();
                 document.getElementById('fin-id').value = "";
+                document.getElementById('fin-cat-outra').classList.add('hidden');
                 document.getElementById('fin-date').value = today();
                 dicaSaldo();
             } else if (id === 'modal-quote') {
@@ -1446,7 +1457,11 @@
             document.getElementById('fin-modal-title').innerText = "Editar Movimentação Financeira";
             document.getElementById('fin-id').value = f.id;
             document.getElementById('fin-desc').value = f.description;
-            document.getElementById('fin-cat').value = f.category;
+            const selCatF = document.getElementById('fin-cat'), outraCatF = document.getElementById('fin-cat-outra');
+            const naListaF = [...selCatF.options].some(o => o.value === (f.category || '') && o.value !== 'OUTRA' && o.value !== '');
+            selCatF.value = naListaF ? (f.category || '') : (f.category ? 'OUTRA' : '');
+            outraCatF.value = naListaF ? '' : (f.category || '');
+            outraCatF.classList.toggle('hidden', naListaF || !f.category);
             document.getElementById('fin-account').value = f.account || 'Conta Principal';
             document.getElementById('fin-tower').value = f.tower || 'Geral';
             document.getElementById('fin-type').value = f.type;
@@ -1855,7 +1870,7 @@
                 const id = document.getElementById('fin-id').value;
                 const data = {
                     description: document.getElementById('fin-desc').value.trim(),
-                    category: document.getElementById('fin-cat').value.trim(),
+                    category: document.getElementById('fin-cat').value === 'OUTRA' ? document.getElementById('fin-cat-outra').value.trim() : document.getElementById('fin-cat').value,
                     account: document.getElementById('fin-account').value,
                     tower: document.getElementById('fin-tower').value,
                     type: document.getElementById('fin-type').value,
@@ -1863,6 +1878,7 @@
                     date: document.getElementById('fin-date').value
                 };
                 if (!(data.type === 'saldo' ? data.amount >= 0 : data.amount > 0)) throw { message: 'Informe um valor válido.' };
+                if (!data.category) throw { message: 'Informe a categoria.' };
                 if (!data.date) throw { message: 'Informe a data.' };
                 if (id) {
                     await q(sb.from('transactions').update(data).eq('id', id));

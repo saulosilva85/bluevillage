@@ -29,6 +29,7 @@ O sistema é um único arquivo (`index.html`) publicado pelo **GitHub Pages**. O
 
 ### Financeiro
 - Movimentações de **Entrada (saldo atual da conta)** e **Saída (Despesa)**, com descrição, categoria, **conta**, torre (ou Condomínio Geral), valor e data.
+- **Categoria:** lista com *Contrato Fixo*, *Avulso* e *Concessionárias*. Escolha **Outra (digitar...)** para informar outra categoria. Lançamentos antigos com categoria livre aparecem como *Outra*, com o texto preenchido.
 - **Torre / Setor:** Condomínio Geral, Torre Jurerê, Torre Gunga, Torre Itacaré, Salão de Festa, Academia, Campinho, Bicicletário, Casa de Lixo, Estacionamento Visitantes, Guarita, Administração, Parquinho, Estacionamento Interno, Áreas Comuns, Churrasqueira Externa e Piscina.
 - **Contas:** Conta Principal, Fundo de Reserva e Salão de Festa.
 - **Entrada = saldo atual da conta:** informe na entrada o saldo real da conta (ex.: o extrato mostra R$ 14.000,00). O valor **substitui** o saldo do card, em qualquer dia ou mês, em vez de somar com o que foi lançado antes. Vale a entrada mais recente (pela data; no mesmo dia, a última lançada). Saídas lançadas depois dela subtraem, até a próxima entrada.
