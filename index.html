@@ -175,20 +175,20 @@
         <div class="flex flex-1">
             <div id="backdrop" onclick="toggleMenu(false)"></div>
             <aside id="sidebar" class="w-64 shrink-0 bg-slate-800/50 border-r border-slate-700 p-4 space-y-2">
-                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="w-full text-left px-4 py-2.5 rounded-lg font-medium bg-blue-600 text-white flex items-center space-x-3"><i class="fa-solid fa-chart-pie w-5"></i><span>Dashboard & Torres</span></button>
-                <button onclick="switchTab('finance')" id="btn-finance" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-wallet w-5"></i><span>Financeiro</span></button>
-                <button onclick="switchTab('maintenance')" id="btn-maintenance" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-screwdriver-wrench w-5"></i><span>Manutenção & Torres</span></button>
-                <button onclick="switchTab('suppliers')" id="btn-suppliers" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-handshake w-5"></i><span>Fornecedores & Contratos</span></button>
-                <button onclick="switchTab('quotes')" id="btn-quotes" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-file-invoice-dollar w-5"></i><span>Orçamentos</span></button>
-                <button onclick="switchTab('docs')" id="btn-docs" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-folder-open w-5"></i><span>Documentos</span></button>
-                <button onclick="switchTab('stock')" id="btn-stock" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-boxes-stacked w-5"></i><span>Estoque</span></button>
-                <button onclick="switchTab('users')" id="btn-users" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-users-gear w-5"></i><span>Gestão de Usuários</span></button>
-                <button onclick="switchTab('database')" id="btn-database" class="w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-database w-5"></i><span>Banco & Logs</span></button>
+                <button onclick="switchTab('dashboard')" id="btn-dashboard" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium bg-blue-600 text-white flex items-center space-x-3"><i class="fa-solid fa-chart-pie w-5"></i><span>Dashboard & Torres</span></button>
+                <button onclick="switchTab('finance')" id="btn-finance" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-wallet w-5"></i><span>Financeiro</span></button>
+                <button onclick="switchTab('maintenance')" id="btn-maintenance" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-screwdriver-wrench w-5"></i><span>Manutenção & Torres</span></button>
+                <button onclick="switchTab('suppliers')" id="btn-suppliers" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-handshake w-5"></i><span>Fornecedores & Contratos</span></button>
+                <button onclick="switchTab('quotes')" id="btn-quotes" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-file-invoice-dollar w-5"></i><span>Orçamentos</span></button>
+                <button onclick="switchTab('docs')" id="btn-docs" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-folder-open w-5"></i><span>Documentos</span></button>
+                <button onclick="switchTab('stock')" id="btn-stock" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-boxes-stacked w-5"></i><span>Estoque</span></button>
+                <button onclick="switchTab('users')" id="btn-users" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-users-gear w-5"></i><span>Gestão de Usuários</span></button>
+                <button onclick="switchTab('database')" id="btn-database" class="hidden w-full text-left px-4 py-2.5 rounded-lg font-medium text-slate-300 hover:bg-slate-700/50 flex items-center space-x-3"><i class="fa-solid fa-database w-5"></i><span>Banco & Logs</span></button>
             </aside>
 
             <main class="flex-1 min-w-0 p-4 md:p-8 overflow-y-auto">
                 <!-- DASHBOARD -->
-                <div id="tab-dashboard" class="space-y-6">
+                <div id="tab-dashboard" class="hidden space-y-6">
                     <div class="flex flex-col md:flex-row md:justify-between md:items-center gap-3">
                         <h3 class="text-xl font-bold">Painel Geral & Alerta de Teto de Gastos</h3>
                         <div class="text-xs bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-lg text-slate-300 self-start">
@@ -1227,13 +1227,14 @@
                 }
                 if (!p) { justLoggedIn = false; await encerrarSessao(); loginErr.textContent = 'Usuário sem acesso. Procure o administrador.'; return; }
                 currentUserLoggedIn = { id: p.id, username: p.usuario, name: p.nome, role: p.funcao };
-                document.getElementById('login').classList.add('hidden');
-                document.getElementById('app-screen').classList.remove('hidden');
                 document.getElementById('current-user-badge').innerHTML = `<i class="fa-solid fa-user mr-1"></i> ${esc(p.nome)} (${esc(p.funcao)})`;
                 if (justLoggedIn) { log('LOGIN', `Usuário ${p.nome} (${p.funcao}) acessou o sistema.`); justLoggedIn = false; }
                 carregarPermissoes(await sb.from('permissoes').select('*').then(r => r, e => ({ error: e })));
+                /* o app só aparece depois de aplicar as permissões: o menu nunca mostra telas de outro perfil */
                 abaAtual = null; aplicarPermissoes();
                 switchTab(primeiraTela());
+                document.getElementById('login').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
                 iniciarTempoReal();
                 setBusy(false);
             } catch (err) { console.error(err); sessionUid = null; justLoggedIn = false; await encerrarSessao(); loginErr.textContent = errMsg(err); setBusy(false); }
@@ -1241,7 +1242,7 @@
 
         function showLogin() {
             fecharCal();
-            pararTempoReal(); sessionUid = null; currentUserLoggedIn = null; abaAtual = null; permEdit = null; cacheDados = {}; pendentes.clear(); toggleMenu(false);
+            pararTempoReal(); sessionUid = null; currentUserLoggedIn = null; abaAtual = null; permEdit = null; cacheDados = {}; globalPerms = {}; permsOk = true; permsSemTabela = false; pendentes.clear(); toggleMenu(false);
             document.querySelectorAll('[id^="modal-"]').forEach(m => m.classList.add('hidden'));
             document.getElementById('app-screen').classList.add('hidden');
             document.getElementById('login').classList.remove('hidden');
@@ -1583,7 +1584,7 @@
                         document.getElementById('current-user-badge').innerHTML = `<i class="fa-solid fa-user mr-1"></i> ${esc(eu.nome)} (${esc(eu.funcao)})`;
                     }
                     const opc = t => cacheDados[t] || { error: { message: 'sem dados' } };
-                    carregarPermissoes(opc('permissoes'));
+                    if (cacheDados.permissoes) carregarPermissoes(cacheDados.permissoes);
                     carregarCotacoes(opc('quotes'));
                     carregarEstoque(opc('stock_items'));
                     carregarDocumentos(opc('documentos'));
@@ -2456,17 +2457,22 @@
             { id: 'database', nome: 'Banco & Logs', ico: 'fa-database' }
         ];
         const FUNCOES = ['Síndico', 'Subsíndico', 'Conselho Fiscal', 'Administrativo', 'Supervisor'];
-        let globalPerms = {}, permsOk = true, abaAtual = 'dashboard', permEdit = null;
+        let globalPerms = {}, permsOk = true, permsSemTabela = false, abaAtual = 'dashboard', permEdit = null;
         const acessoTotal = () => currentUserLoggedIn && (currentUserLoggedIn.username === 'admin' || currentUserLoggedIn.role === 'Síndico');
         function carregarPermissoes(res) {
             try {
                 if (res.error) throw res.error;
                 const p = {}; (res.data || []).forEach(r => { p[r.funcao] = Array.isArray(r.telas) ? r.telas : []; });
-                globalPerms = p; permsOk = true;
-            } catch (e) { console.warn('permissoes', e); globalPerms = {}; permsOk = false; }
+                globalPerms = p; permsOk = true; permsSemTabela = false;
+            } catch (e) {
+                console.warn('permissoes', e); globalPerms = {}; permsOk = false;
+                /* libera tudo só quando a tabela ainda não existe; falha de rede não libera nada */
+                permsSemTabela = faltaTabela(e);
+            }
         }
+        function faltaTabela(e) { const c = String((e && e.code) || ''), m = String((e && e.message) || ''); return ['42P01', 'PGRST202', 'PGRST205'].includes(c) || /does not exist|could not find/i.test(m); }
         /* banco ainda sem a tabela de permissões: mantém o acesso como antes (tudo liberado) */
-        function telasDe(funcao) { return !permsOk || funcao === 'Síndico' ? TELAS.map(t => t.id) : (globalPerms[funcao] || []); }
+        function telasDe(funcao) { return permsSemTabela || funcao === 'Síndico' ? TELAS.map(t => t.id) : (globalPerms[funcao] || []); }
         function podeTela(t) {
             if (t === 'semacesso') return true;
             if (!currentUserLoggedIn) return false;
@@ -2484,7 +2490,7 @@
         function renderPermissoes() {
             const aviso = document.getElementById('perm-aviso');
             aviso.classList.toggle('hidden', permsOk);
-            if (!permsOk) aviso.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> A tabela de permissões ainda não existe no banco: por enquanto todos acessam tudo. Execute o <strong>supabase.sql</strong> atualizado no SQL Editor do Supabase.';
+            if (!permsOk) aviso.innerHTML = permsSemTabela ? '<i class="fa-solid fa-triangle-exclamation mr-1"></i> A tabela de permissões ainda não existe no banco: por enquanto todos acessam tudo. Execute o <strong>supabase.sql</strong> atualizado no SQL Editor do Supabase.' : '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Não foi possível carregar as permissões agora. Atualize a página.';
             /* não redesenha enquanto o usuário está marcando (só depois de salvar ou cancelar) */
             if (permEdit) return;
             const podeEditar = podeTela('users') && permsOk;
