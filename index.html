@@ -2173,10 +2173,15 @@
             filtro.innerHTML = '<option value="TODOS">Todos os locais</option>' + base.replace(/ selected(="[^"]*")?/g, '');
             filtro.value = 'TODOS';
         }
+        /* anexo do orçamento enviado pelo fornecedor (PDF, Word ou imagem), guardado no Storage */
+        const ORC_ACEITOS = '.pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,image/jpeg,image/png';
+        let orcArq = [], orcAtual = [], orcExcluir = []; /* arquivo novo escolhido, anexo já salvo, anexos a apagar ao salvar */
         function montarLinhasOrcamento(lista) {
+            orcArq = []; orcAtual = []; orcExcluir = [];
             let h = '';
             for (let i = 0; i < QTD_ORC; i++) {
                 const o = lista[i] || {};
+                orcAtual[i] = o.anexo || null;
                 h += `<div class="bg-slate-900/60 border border-slate-700 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-12 gap-2">
                     <div class="sm:col-span-12 text-xs font-semibold text-blue-400">Orçamento ${i + 1}</div>
                     <input type="text" data-o="empresa" data-i="${i}" list="lista-fornecedores" value="${esc(o.empresa || '')}" placeholder="Empresa / Prestador" class="sm:col-span-5 w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
@@ -2184,22 +2189,58 @@
                     <input type="text" data-o="prazo" data-i="${i}" value="${esc(o.prazo || '')}" placeholder="Prazo de execução" class="sm:col-span-4 w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
                     <input type="text" data-o="contato" data-i="${i}" value="${esc(o.contato || '')}" placeholder="Contato / Telefone" inputmode="tel" class="sm:col-span-5 w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
                     <input type="text" data-o="obs" data-i="${i}" value="${esc(o.obs || '')}" placeholder="Garantia, condições, link do PDF..." class="sm:col-span-7 w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
+                    <div class="sm:col-span-12 flex flex-wrap items-center gap-2 text-xs">
+                        <input type="file" id="orc-file-${i}" class="hidden" accept="${ORC_ACEITOS}" onchange="escolherAnexoOrc(${i}, this)">
+                        <button type="button" onclick="document.getElementById('orc-file-${i}').click()" class="shrink-0 bg-slate-700 hover:bg-slate-600 text-slate-100 px-3 py-2 rounded-lg text-base sm:text-sm"><i class="fa-solid fa-paperclip mr-1"></i> <span id="orc-btn-${i}">Anexar orçamento</span></button>
+                        <span id="orc-anexo-${i}" class="flex-1 min-w-0 text-slate-400 break-all"></span>
+                        <button type="button" id="orc-rm-${i}" onclick="removerAnexoOrc(${i})" class="hidden shrink-0 text-rose-400 hover:text-rose-300 px-2 py-1 text-base sm:text-sm" title="Remover arquivo"><i class="fa-solid fa-xmark mr-1"></i>Remover</button>
+                    </div>
                 </div>`;
             }
             document.getElementById('quote-linhas').innerHTML = h;
+            for (let i = 0; i < QTD_ORC; i++) renderAnexoOrc(i);
         }
-        function lerLinhasOrcamento() {
+        function renderAnexoOrc(i) {
+            const novo = orcArq[i], atual = orcAtual[i];
+            document.getElementById(`orc-anexo-${i}`).textContent = novo ? `${novo.name} · ${tamanhoArq(novo.size)} (será enviado ao salvar)` : atual ? `${atual.nome}${atual.tamanho ? ' · ' + tamanhoArq(atual.tamanho) : ''}` : 'Nenhum arquivo anexado';
+            document.getElementById(`orc-btn-${i}`).textContent = novo || atual ? 'Trocar arquivo' : 'Anexar orçamento';
+            document.getElementById(`orc-rm-${i}`).classList.toggle('hidden', !(novo || atual));
+        }
+        function escolherAnexoOrc(i, inp) {
+            const f = inp.files && inp.files[0]; inp.value = '';
+            if (!f) return;
+            const erro = validarArquivo(f);
+            if (erro) return showToast(`${f.name}: ${erro}`, true);
+            orcArq[i] = f; renderAnexoOrc(i);
+        }
+        function removerAnexoOrc(i) {
+            if (orcArq[i]) orcArq[i] = null; /* volta ao anexo salvo, se existir */
+            else if (orcAtual[i]) { orcExcluir.push(orcAtual[i].caminho); orcAtual[i] = null; }
+            renderAnexoOrc(i);
+        }
+        /* lê e valida as linhas preenchidas; guarda o índice do formulário de cada uma */
+        function coletarOrcamentos() {
             const r = [];
             for (let i = 0; i < QTD_ORC; i++) {
                 const g = k => (document.querySelector(`#quote-linhas [data-o="${k}"][data-i="${i}"]`).value || '').trim();
                 const o = { empresa: g('empresa'), valor: g('valor') === '' ? null : Math.round(parseFloat(g('valor')) * 100) / 100, prazo: g('prazo'), contato: g('contato'), obs: g('obs') };
-                if (o.empresa || o.valor || o.prazo || o.contato || o.obs) {
+                if (o.empresa || o.valor || o.prazo || o.contato || o.obs || orcArq[i] || orcAtual[i]) {
                     if (!o.empresa) throw { message: `Informe a empresa do orçamento ${i + 1}.` };
                     if (!(o.valor > 0)) throw { message: `Informe o valor do orçamento ${i + 1}.` };
-                    r.push(o);
+                    r.push({ o, i });
                 }
             }
             return r;
+        }
+        async function baixarAnexoOrc(quoteId, idx, btn) {
+            const c = globalQuotes.find(x => x.id === quoteId), a = c && c.orcamentos[idx] && c.orcamentos[idx].anexo;
+            if (!a || btn.disabled) return;
+            btn.disabled = true;
+            try {
+                baixarPDF(await q(sb.storage.from(DOC_BUCKET).download(a.caminho)), a.nome);
+                log('ORC_BAIXAR', `Orçamento "${a.nome}" da cotação "${c.titulo}" baixado por ${currentUserLoggedIn.name}`);
+            } catch (err) { console.error(err); showToast(errMsg(err), true); }
+            finally { btn.disabled = false; }
         }
         function quotesFiltradas() {
             const b = document.getElementById('quote-busca').value.trim().toLowerCase(), st = document.getElementById('quote-filtro-status').value, lc = document.getElementById('quote-filtro-local').value;
@@ -2252,7 +2293,7 @@
                 const ehMenor = menor && o === menor, aprovado = c.status === 'Aprovado' && c.escolhido === i;
                 h += `<tr class="${aprovado ? 'bg-emerald-500/10' : ''}"><td class="p-2">${i + 1}</td><td class="p-2 font-semibold">${esc(o.empresa)}${aprovado ? ' <span class="text-emerald-400">(aprovado)</span>' : ''}</td>
                     <td class="p-2 text-right whitespace-nowrap ${ehMenor ? 'text-emerald-400 font-bold' : ''}">${brl(o.valor)}${ehMenor ? ' <span class="text-[10px]">menor</span>' : ''}</td><td class="p-2">${esc(o.prazo || '-')}</td><td class="p-2">${esc(o.contato || '-')}</td><td class="p-2">${esc(o.obs || '-')}</td>
-                    <td class="p-2 text-right">${c.status === 'Em cotação' && pronta ? `<button onclick="aprovarOrcamento(${c.id}, ${i})" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Aprovar</button>` : ''}</td></tr>`;
+                    <td class="p-2 text-right whitespace-nowrap">${o.anexo ? `<button onclick="baixarAnexoOrc(${c.id}, ${i}, this)" class="text-blue-400 hover:text-blue-300 px-2 py-1.5 text-xs" title="Baixar o orçamento enviado: ${esc(o.anexo.nome)}"><i class="fa-solid fa-paperclip mr-1"></i>Baixar</button>` : ''}${c.status === 'Em cotação' && pronta ? `<button onclick="aprovarOrcamento(${c.id}, ${i})" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">Aprovar</button>` : ''}</td></tr>`;
             });
             if (!(c.orcamentos || []).length) h += `<tr><td colspan="7" class="p-3 text-center text-slate-500">Nenhum orçamento lançado.</td></tr>`;
             h += `</tbody></table></div>`;
@@ -2297,18 +2338,34 @@
                     local: document.getElementById('quote-local').value,
                     categoria: document.getElementById('quote-categoria').value === 'OUTRA' ? document.getElementById('quote-categoria-outra').value.trim() : document.getElementById('quote-categoria').value,
                     data: document.getElementById('quote-data').value || today(),
-                    descricao: document.getElementById('quote-desc').value.trim(),
-                    orcamentos: lerLinhasOrcamento()
+                    descricao: document.getElementById('quote-desc').value.trim()
                 };
                 if (!data.titulo) throw { message: 'Informe o serviço a contratar.' };
                 if (document.getElementById('quote-categoria').value === 'OUTRA' && !data.categoria) throw { message: 'Informe o nome da categoria.' };
-                if (id) {
-                    await q(sb.from('quotes').update(data).eq('id', id));
-                    log('EDITAR_COTACAO', `Cotação #${id} atualizada: ${data.titulo} (${data.orcamentos.length} orçamento(s))`);
-                } else {
-                    await q(sb.from('quotes').insert({ ...data, status: 'Em cotação', created_by: currentUserLoggedIn.name }));
-                    log('NOVA_COTACAO', `Cotação aberta: ${data.titulo} (${data.orcamentos.length} orçamento(s)) por ${currentUserLoggedIn.name}`);
-                }
+                const itens = coletarOrcamentos();
+                /* sobe os arquivos novos antes de gravar; se o banco falhar, apaga o que subiu */
+                const novos = [], substituidos = [];
+                try {
+                    for (const { o, i } of itens) {
+                        if (orcArq[i]) {
+                            const f = orcArq[i], caminho = caminhoArquivo('orcamentos', f.name);
+                            await q(sb.storage.from(DOC_BUCKET).upload(caminho, f, { contentType: f.type || 'application/octet-stream', upsert: false }));
+                            novos.push(caminho);
+                            o.anexo = { caminho, nome: f.name, tamanho: f.size };
+                            if (orcAtual[i]) substituidos.push(orcAtual[i].caminho);
+                        } else if (orcAtual[i]) o.anexo = orcAtual[i];
+                    }
+                    data.orcamentos = itens.map(x => x.o);
+                    if (id) {
+                        await q(sb.from('quotes').update(data).eq('id', id));
+                        log('EDITAR_COTACAO', `Cotação #${id} atualizada: ${data.titulo} (${data.orcamentos.length} orçamento(s))`);
+                    } else {
+                        await q(sb.from('quotes').insert({ ...data, status: 'Em cotação', created_by: currentUserLoggedIn.name }));
+                        log('NOVA_COTACAO', `Cotação aberta: ${data.titulo} (${data.orcamentos.length} orçamento(s)) por ${currentUserLoggedIn.name}`);
+                    }
+                } catch (err) { novos.forEach(c => sb.storage.from(DOC_BUCKET).remove([c]).catch(() => { })); throw err; }
+                /* depois de gravar: apaga os anexos trocados ou removidos */
+                [...substituidos, ...orcExcluir].forEach(c => sb.storage.from(DOC_BUCKET).remove([c]).catch(() => { }));
                 closeModal('modal-quote');
                 showToast(data.orcamentos.length >= QTD_ORC ? 'Cotação salva! Já tem 3 orçamentos e pode ser aprovada.' : `Cotação salva com ${data.orcamentos.length} de ${QTD_ORC} orçamentos.`);
                 loadAllData();
