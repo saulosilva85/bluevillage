@@ -94,6 +94,15 @@ O menu **Documentos** (abaixo de Orçamentos) tem duas abas:
 - **PDF:** *Exportar PDF* gera a lista do estoque (respeitando os filtros); no histórico, o botão *PDF* gera as movimentações do material.
 - As regras do saldo também estão no banco: mesmo que alguém tente mudar a quantidade por fora, o Supabase não aceita.
 
+### Inventário
+- Cadastro de **equipamentos e móveis do condomínio** (cadeiras, mesas, etc.). Cada item tem **nº de patrimônio**, nome, **setor** onde está e observações (marca, modelo, cor...).
+- **Setor:** a mesma lista de Torre / Setor do Financeiro (ex.: Academia, Salão de Festa, Torre Gunga, Condomínio Geral).
+- **Patrimônio único:** o número não se repete, mesmo se digitado com espaço ou letra maiúscula diferente. O banco também garante isso.
+- **Busca e filtro** por setor, patrimônio, nome ou observação. Os itens aparecem em ordem de setor e de patrimônio.
+- **PDF:** *Exportar PDF* gera a lista do inventário, respeitando os filtros.
+- **Permissão:** a tela **Inventário** aparece em *Permissões de Perfil*. Quem já tinha **Estoque** ganhou também o Inventário (uma vez só, na atualização do `supabase.sql`). Para o Supervisor, retire a permissão se não quiser que ele veja.
+- Para funcionar, execute o **supabase.sql** atualizado (cria a tabela `inventario`, o índice do patrimônio e as permissões).
+
 ### Gestão de Usuários
 - Cadastro de usuários com função: Síndico, Subsíndico, Conselho Fiscal, Administrativo ou **Supervisor**.
 - **Função:** muda a função de um usuário já cadastrado (as telas que ele vê mudam na hora).
