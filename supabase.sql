@@ -140,6 +140,19 @@ alter table public.contratos alter column empresa drop not null;
 
 create index if not exists stock_moves_item on public.stock_moves (item_id, id desc);
 
+-- Inventário: equipamentos e móveis do condomínio (cadeiras, mesas...), cada um com nº de patrimônio e setor.
+create table if not exists public.inventario (
+  id          bigint generated always as identity primary key,
+  patrimonio  text not null,
+  nome        text not null,
+  setor       text not null,
+  obs         text,
+  created_by  text,
+  created_at  timestamptz not null default now()
+);
+-- o nº de patrimônio não se repete (não diferencia maiúsculas nem espaços nas pontas)
+create unique index if not exists inventario_patrimonio on public.inventario (lower(btrim(patrimonio)));
+
 -- Regimento Interno e Convenção: um arquivo atual de cada (o arquivo fica no Storage)
 create table if not exists public.documentos (
   tipo         text primary key check (tipo in ('regimento', 'convencao')),
@@ -209,11 +222,12 @@ alter table public.config       enable row level security;
 alter table public.quotes       enable row level security;
 alter table public.stock_items  enable row level security;
 alter table public.stock_moves  enable row level security;
+alter table public.inventario   enable row level security;
 
 -- ---------- Permissões de perfil ----------
 -- Cada função (cargo) acessa só as telas marcadas em "Permissões de Perfil".
 -- O Síndico e o usuário admin sempre têm acesso total.
--- Telas (docs = menu Documentos): dashboard, finance, maintenance, suppliers, quotes, stock, users, database
+-- Telas (docs = menu Documentos, inventory = menu Inventário): dashboard, finance, maintenance, suppliers, quotes, docs, stock, inventory, users, database
 create table if not exists public.permissoes (
   funcao         text primary key,
   telas          text[] not null default '{}',
@@ -225,14 +239,23 @@ alter table public.permissoes enable row level security;
 create or replace function public.bv_permissoes_padrao() returns void
 language sql security definer set search_path = public as $$
   insert into public.permissoes (funcao, telas) values
-    ('Subsíndico',      '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,users,database}'),
-    ('Conselho Fiscal', '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,users,database}'),
-    ('Administrativo',  '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,users,database}'),
-    ('Supervisor',      '{maintenance,suppliers,quotes,docs,stock}')
+    ('Subsíndico',      '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,inventory,users,database}'),
+    ('Conselho Fiscal', '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,inventory,users,database}'),
+    ('Administrativo',  '{dashboard,finance,maintenance,suppliers,quotes,docs,stock,inventory,users,database}'),
+    ('Supervisor',      '{maintenance,suppliers,quotes,docs,stock,inventory}')
   on conflict (funcao) do nothing;
 $$;
 do $$ begin perform public.bv_permissoes_padrao(); end $$;
 revoke execute on function public.bv_permissoes_padrao() from public, anon, authenticated;
+
+-- uma única vez: quem já tinha Estoque passa a ter também o Inventário (pode ser removido em Permissões de Perfil)
+do $$
+begin
+  if not exists (select 1 from public.bv_privado where chave = 'mig_inventory') then
+    update public.permissoes set telas = array_append(telas, 'inventory') where 'stock' = any (telas) and not ('inventory' = any (telas));
+    insert into public.bv_privado (chave, valor) values ('mig_inventory', '1');
+  end if;
+end $$;
 
 -- uma única vez: libera a nova tela "Regimento & Convenção" para as funções já existentes
 do $$
@@ -280,6 +303,10 @@ create policy gravar on public.quotes       for all    to authenticated using (p
 create policy ler    on public.stock_items  for select to authenticated using (public.pode('stock') or public.pode('dashboard'));
 create policy gravar on public.stock_items  for all    to authenticated using (public.pode('stock')) with check (public.pode('stock'));
 create policy gravar on public.stock_moves  for all    to authenticated using (public.pode('stock')) with check (public.pode('stock'));
+drop policy if exists ler on public.inventario;
+drop policy if exists gravar on public.inventario;
+create policy ler    on public.inventario   for select to authenticated using (public.pode('inventory'));
+create policy gravar on public.inventario   for all    to authenticated using (public.pode('inventory')) with check (public.pode('inventory'));
 create policy ler    on public.config       for select to authenticated using (public.eh_ativo());
 create policy gravar on public.config       for all    to authenticated using (public.pode('finance')) with check (public.pode('finance'));
 alter table public.documentos enable row level security;
@@ -375,7 +402,7 @@ begin
   if not public.pode('database') then raise exception 'Não autorizado'; end if;
   select encrypted_password into h from auth.users where email = 'admin@bluevillage.app';
   if h is null or h <> extensions.crypt(coalesce(senha, ''), h) then raise exception 'Senha incorreta'; end if;
-  truncate table public.transactions, public.suppliers, public.maintenance, public.quotes, public.stock_moves, public.stock_items, public.audit_logs restart identity;
+  truncate table public.transactions, public.suppliers, public.maintenance, public.quotes, public.stock_moves, public.stock_items, public.inventario, public.audit_logs restart identity;
   delete from auth.users where email <> 'admin@bluevillage.app' and email like '%@bluevillage.app';
   delete from public.permissoes where true;
   perform public.bv_permissoes_padrao();
@@ -529,7 +556,7 @@ create trigger bv_autoconfirmar before insert on auth.users
 do $$
 declare t text;
 begin
-  foreach t in array array['perfis','transactions','suppliers','maintenance','audit_logs','config','quotes','stock_items','stock_moves','permissoes','documentos','contratos'] loop
+  foreach t in array array['perfis','transactions','suppliers','maintenance','audit_logs','config','quotes','stock_items','stock_moves','inventario','permissoes','documentos','contratos'] loop
     if not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t) then
       execute format('alter publication supabase_realtime add table public.%I', t);
     end if;
