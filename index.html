@@ -590,9 +590,11 @@
                         <h4 class="font-bold text-slate-100"><i class="fa-solid fa-database mr-2 text-blue-400"></i>Backup e Manutenção do Banco</h4>
                         <div class="flex flex-wrap gap-3">
                             <button onclick="backupBanco(this)" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium"><i class="fa-solid fa-download mr-1"></i> Fazer backup do banco</button>
+                            <button onclick="escolherBackup()" class="bg-amber-600 hover:bg-amber-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium"><i class="fa-solid fa-rotate-left mr-1"></i> Restaurar backup</button>
+                            <input type="file" id="restore-file" accept=".json,application/json" class="hidden" onchange="arquivoBackupEscolhido(this)">
                             <button onclick="abrirZerar()" class="bg-rose-600 hover:bg-rose-500 text-white px-4 py-2.5 rounded-lg text-sm font-medium"><i class="fa-solid fa-trash mr-1"></i> Zerar sistema</button>
                         </div>
-                        <p class="text-xs text-slate-400">O backup baixa um arquivo <code>.json</code> com todos os dados do Supabase (movimentações, fornecedores, manutenções, usuários e logs; as senhas não entram). Zerar o sistema apaga todos os dados e usuários, mantém só o <strong>admin</strong> com a senha inicial e exige a senha do administrador.</p>
+                        <p class="text-xs text-slate-400">O backup baixa um arquivo <code>.json</code> com todos os dados do Supabase (movimentações, fornecedores, manutenções, inventário, estoque, usuários e logs; as senhas não entram). Restaurar substitui os dados pelos do arquivo escolhido e exige a senha do administrador; os usuários de login não são alterados. Zerar o sistema apaga todos os dados e usuários, mantém só o <strong>admin</strong> com a senha inicial e exige a senha do administrador.</p>
                     </div>
                     <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl">
                         <p class="text-sm text-slate-300 mb-4">Banco de dados ativo: <code class="bg-slate-900 px-2 py-1 rounded text-blue-400">Supabase (nuvem)</code></p>
@@ -645,6 +647,21 @@
         </div>
     </div>
 
+    <div id="modal-restaurar" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl w-full max-w-md">
+            <h4 class="text-lg font-bold mb-2 text-amber-400"><i class="fa-solid fa-rotate-left mr-2"></i>Restaurar backup</h4>
+            <div id="restore-resumo" class="text-sm text-slate-300 mb-3"></div>
+            <p class="text-sm text-rose-300 mb-4">Os dados atuais das tabelas do arquivo serão <strong>substituídos</strong> pelos do backup, em todos os aparelhos. Os usuários de login não são alterados. Os arquivos anexados (PDFs de orçamentos, contratos e documentos) não entram no backup e continuam no armazenamento.</p>
+            <form id="form-restaurar" onsubmit="restaurarBackup(event)" class="space-y-4" autocomplete="off">
+                <label class="campo-label" for="restore-senha">Senha do administrador (usuário admin)</label>
+                <input type="password" id="restore-senha" required autocomplete="off" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button type="button" onclick="closeModal('modal-restaurar')" class="px-4 py-2 bg-slate-700 rounded-lg text-sm">Cancelar</button>
+                    <button type="submit" class="px-4 py-2 bg-amber-600 hover:bg-amber-500 rounded-lg text-sm text-white">Restaurar backup</button>
+                </div>
+            </form>
+        </div>
+    </div>
     <div id="modal-zerar" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
         <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl w-full max-w-md">
             <h4 class="text-lg font-bold mb-2 text-rose-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Zerar sistema</h4>
@@ -3331,6 +3348,40 @@
                 showToast('Backup gerado com sucesso!');
             } catch (err) { console.error(err); showToast(errMsg(err), true); }
             finally { btn.disabled = false; }
+        }
+
+        /* ---------- restaurar backup (arquivo .json + senha do admin, conferida no banco) ---------- */
+        let backupParaRestaurar = null;
+        const NOMES_TABELAS = { transactions: 'Financeiro', suppliers: 'Fornecedores', maintenance: 'Manutenções', quotes: 'Orçamentos', stock_items: 'Estoque (itens)', stock_moves: 'Estoque (movimentações)', inventario: 'Inventário', documentos: 'Documentos', contratos: 'Contratos', permissoes: 'Permissões', config: 'Configurações', audit_logs: 'Logs' };
+        function escolherBackup() { document.getElementById('restore-file').click(); }
+        async function arquivoBackupEscolhido(inp) {
+            const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return;
+            let arq;
+            try { arq = JSON.parse(await f.text()); } catch (e) { arq = null; }
+            if (!arq || arq.sistema !== 'Blue Village Residence' || !arq.tabelas || typeof arq.tabelas !== 'object') return showToast('Arquivo inválido: escolha um backup .json gerado por este sistema.', true);
+            backupParaRestaurar = arq;
+            const contagens = Object.entries(arq.tabelas).filter(([t]) => NOMES_TABELAS[t]).map(([t, v]) => `${NOMES_TABELAS[t]}: ${Array.isArray(v) ? v.length : 0}`);
+            const data = new Date(arq.exportadoEm);
+            document.getElementById('restore-resumo').innerHTML = `Backup de <strong>${esc(arq.exportadoPor || '-')}</strong>, gerado em <strong>${isNaN(data) ? '-' : esc(data.toLocaleString('pt-BR'))}</strong>.<br><span class="text-xs text-slate-400">${esc(contagens.join(' · '))}</span>`;
+            document.getElementById('restore-senha').value = '';
+            openModal('modal-restaurar');
+            setTimeout(() => document.getElementById('restore-senha').focus(), 50);
+        }
+        async function restaurarBackup(e) {
+            e.preventDefault();
+            const form = e.target, btn = form.querySelector('button[type=submit]'); if (btn.disabled || !backupParaRestaurar) return;
+            btn.disabled = true; btn.textContent = 'Restaurando...';
+            try {
+                await q(sb.rpc('restaurar_backup', { senha: document.getElementById('restore-senha').value, dados: backupParaRestaurar }));
+                backupParaRestaurar = null;
+                closeModal('modal-restaurar');
+                showToast('Backup restaurado! A página será atualizada.');
+                setTimeout(() => location.reload(), 1500);
+            } catch (err) {
+                console.error(err);
+                showToast(/senha incorreta/i.test(err.message || '') ? 'Senha do administrador incorreta. Nada foi alterado.' : errMsg(err), true);
+                document.getElementById('restore-senha').value = ''; document.getElementById('restore-senha').focus();
+            } finally { btn.disabled = false; btn.textContent = 'Restaurar backup'; }
         }
 
         /* ---------- zerar sistema (pede a senha do usuário admin, conferida no banco) ---------- */

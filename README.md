@@ -130,6 +130,7 @@ O menu **Documentos** (abaixo de Orçamentos) tem duas abas:
 
 ### Banco & Logs
 - **Fazer backup do banco:** baixa um arquivo `.json` com todos os dados do Supabase (movimentações, fornecedores, manutenções, orçamentos, estoque, usuários, permissões e logs). As senhas não entram no backup.
+- **Restaurar backup:** escolha um arquivo `.json` gerado pelo *Fazer backup do banco*. O sistema mostra quem gerou o backup, a data e a quantidade de registros, e pede a **senha do usuário admin** (conferida no banco). Depois de confirmar, as tabelas presentes no arquivo (financeiro, fornecedores, manutenções, orçamentos, estoque, inventário, documentos, contratos, permissões, configurações e logs) são **substituídas** pelos dados do backup, em todos os aparelhos. Os usuários de login não são alterados e os arquivos anexados (PDFs) não fazem parte do backup. Se a senha estiver errada, nada é alterado.
 - **Zerar sistema:** pede confirmação e a **senha do usuário admin** (conferida no banco). Apaga todos os dados e usuários; só o `admin` permanece, com a senha inicial, e as permissões voltam ao padrão. Depois volta para a tela de login.
 - Últimos 50 registros de atividade: logins, cadastros, edições, exclusões, backups.
 
