@@ -21,18 +21,19 @@ O sistema é um único arquivo (`index.html`) publicado pelo **GitHub Pages**. O
 
 ### Dashboard & Torres
 - **Indicadores:** Conta Principal, Total de Despesas do Mês, Fundo de Reserva, Salão de Festa e Contratos Ativos.
-- Cada conta mostra o próprio saldo, alimentado pelas movimentações do Financeiro. A última **Entrada** lançada é o saldo atual da conta e substitui o valor do card (nunca soma com a anterior); saídas lançadas depois dela subtraem.
+- Cada conta mostra o próprio saldo, alimentado pelas movimentações do Financeiro. Cada **Entrada** soma ao saldo da conta e cada **Saída** subtrai. O **Saldo da Conta** informado substitui o valor do card (não soma com o anterior), e as movimentações lançadas depois dele são aplicadas sobre esse novo valor.
 - **Alerta de teto de gastos:** pelo regimento, o síndico pode gastar por mês até **5 salários mínimos**. O alerta considera as saídas da **Conta Principal** no mês atual.
 - **Salário mínimo:** alterado no **Financeiro**, pelo link discreto ⚙ *Salário mínimo* no fim da tela. O valor fica salvo no banco e o teto (5x) do Dashboard é recalculado na hora, em todos os aparelhos. Essa informação não aparece no PDF. Fica verde, amarelo (a partir de 80%) ou vermelho (acima do teto).
 - **Alerta de estoque:** (só para quem tem acesso ao Estoque) quando algum material está com estoque baixo ou zerado, aparece um aviso amarelo com os itens. Tocando nele, abre o **Estoque** já filtrado.
 - **Relatório por torre:** quantidade de chamados por torre. Clicando na torre, aparecem os chamados e os lançamentos financeiros dela.
 
 ### Financeiro
-- Movimentações de **Entrada (saldo atual da conta)** e **Saída (Despesa)**, com descrição, categoria, **conta**, torre (ou Condomínio Geral), valor e data.
+- Movimentações de **Entrada (soma ao saldo)**, **Saldo da Conta (substitui o valor)** e **Saída (Despesa)**, com descrição, categoria, **conta**, torre (ou Condomínio Geral), valor e data.
 - **Categoria:** lista com *Contrato Fixo*, *Avulso* e *Concessionárias*. Escolha **Outra (digitar...)** para informar outra categoria. Lançamentos antigos com categoria livre aparecem como *Outra*, com o texto preenchido.
 - **Torre / Setor:** Condomínio Geral, Torre Jurerê, Torre Gunga, Torre Itacaré, Salão de Festa, Academia, Campinho, Bicicletário, Casa de Lixo, Estacionamento Visitantes, Guarita, Administração, Parquinho, Estacionamento Interno, Áreas Comuns, Churrasqueira Externa e Piscina.
 - **Contas:** Conta Principal, Fundo de Reserva e Salão de Festa.
-- **Entrada = saldo atual da conta:** informe na entrada o saldo real da conta (ex.: o extrato mostra R$ 14.000,00). O valor **substitui** o saldo do card, em qualquer dia ou mês, em vez de somar com o que foi lançado antes. Vale a entrada mais recente (pela data; no mesmo dia, a última lançada). Saídas lançadas depois dela subtraem, até a próxima entrada.
+- **Entrada:** soma ao saldo da conta (ex.: duas entradas de R$ 15.487,00 e R$ 77.723,00 resultam em R$ 93.210,00 no card).
+- **Saldo da Conta = saldo real:** use quando quiser informar o saldo exato do extrato (ex.: R$ 14.000,00). O valor **substitui** o saldo do card, em qualquer dia ou mês, em vez de somar com o que foi lançado antes. Vale o saldo mais recente (pela data; no mesmo dia, o último lançado). Saídas e entradas lançadas depois dele são aplicadas sobre esse valor.
 - Clique na linha para ver os detalhes (quem lançou e quando). Botões para **editar** e **excluir**.
 
 ### Manutenção & Torres
