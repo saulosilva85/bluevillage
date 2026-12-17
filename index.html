@@ -282,6 +282,7 @@
                     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                         <h3 class="text-xl font-bold">Controle Financeiro</h3>
                         <div class="flex flex-wrap gap-2">
+                            <button onclick="abrirRelatorioMensal()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap"><i class="fa-solid fa-calendar-days mr-1 text-sky-400"></i> Relatório mensal</button>
                             <button onclick="exportarFinanceiroPDF(this)" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap"><i class="fa-solid fa-file-pdf mr-1 text-rose-400"></i> Exportar PDF</button>
                             <button onclick="openModal('modal-finance')" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm font-medium">Nova Movimentação</button>
                         </div>
@@ -640,6 +641,21 @@
         </div>
     </div>
 
+    <div id="modal-relmes" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+        <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h4 class="text-lg font-bold"><i class="fa-solid fa-calendar-days mr-2 text-sky-400"></i>Relatório mensal</h4>
+                <button type="button" onclick="closeModal('modal-relmes')" class="text-slate-400 hover:text-white" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <label class="campo-label" for="relmes-mes">Mês</label>
+            <select id="relmes-mes" onchange="renderRelatorioMensal()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100 mb-4"></select>
+            <div id="relmes-resumo" class="space-y-4 text-sm"></div>
+            <div class="flex justify-end space-x-2 pt-5">
+                <button type="button" onclick="closeModal('modal-relmes')" class="px-4 py-2 bg-slate-700 rounded-lg text-sm">Fechar</button>
+                <button type="button" onclick="exportarRelatorioMensalPDF(this)" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 rounded-lg text-sm text-white"><i class="fa-solid fa-file-pdf mr-1"></i> Baixar PDF do mês</button>
+            </div>
+        </div>
+    </div>
     <div id="modal-restaurar" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
         <div class="bg-slate-800 border border-slate-700 p-6 rounded-xl w-full max-w-md">
             <h4 class="text-lg font-bold mb-2 text-amber-400"><i class="fa-solid fa-rotate-left mr-2"></i>Restaurar backup</h4>
@@ -2187,6 +2203,71 @@
                     linhas: globalTransactions.map(f => [fmtDate(f.date), f.description, f.category, f.account || 'Conta Principal', f.tower || 'Geral', tipoFin(f.type)[0], brl(f.amount), f.created_by || '-'])
                 });
                 return { blob, nome: `financeiro-${today()}.pdf`, desc: 'Relatório financeiro' };
+            });
+        }
+        /* ---------- relatório mensal: consulta de um mês (só leitura) ---------- */
+        const MESES_PT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        const mesLabel = ym => { const [a, m] = ym.split('-'); return `${MESES_PT[+m - 1]}/${a}`; };
+        function abrirRelatorioMensal() {
+            const sel = document.getElementById('relmes-mes');
+            const meses = new Set([today().slice(0, 7)]);
+            globalTransactions.forEach(f => meses.add(String(f.date).slice(0, 7)));
+            sel.innerHTML = [...meses].sort().reverse().map(m => `<option value="${m}">${mesLabel(m)}</option>`).join('');
+            sel.value = today().slice(0, 7);
+            renderRelatorioMensal();
+            document.getElementById('modal-relmes').classList.remove('hidden');
+        }
+        /* saldos no início e no fim do mês, e entradas e saídas do mês, por conta */
+        function calcularMes(ym) {
+            const ini = saldosContas(globalTransactions.filter(f => String(f.date).slice(0, 7) < ym));
+            const fim = saldosContas(globalTransactions.filter(f => String(f.date).slice(0, 7) <= ym));
+            const doMes = globalTransactions.filter(f => String(f.date).slice(0, 7) === ym).sort((a, b) => String(a.date).localeCompare(String(b.date)) || (a.id - b.id));
+            const contas = [...new Set([...Object.keys(ini), ...Object.keys(fim), ...doMes.map(f => f.account || 'Conta Principal')])];
+            const por = {};
+            contas.forEach(c => por[c] = { ini: ini[c] || 0, fim: fim[c] || 0, ent: 0, sai: 0 });
+            doMes.forEach(f => {
+                const c = f.account || 'Conta Principal';
+                if (f.type === 'saida') por[c].sai += f.amount; else if (f.type === 'entrada') por[c].ent += f.amount;
+            });
+            const soma = k => contas.reduce((a, c) => a + por[c][k], 0);
+            return { doMes, por, contas, ent: soma('ent'), sai: soma('sai') };
+        }
+        function renderRelatorioMensal() {
+            const ym = document.getElementById('relmes-mes').value, r = calcularMes(ym);
+            const linhas = r.contas.map(c => `<tr class="border-t border-slate-700">
+                    <td class="py-2 pr-2 font-medium">${esc(c)}</td>
+                    <td class="py-2 pr-2 text-right whitespace-nowrap">${brl(r.por[c].ini)}</td>
+                    <td class="py-2 pr-2 text-right whitespace-nowrap text-emerald-400">${brl(r.por[c].ent)}</td>
+                    <td class="py-2 pr-2 text-right whitespace-nowrap text-rose-400">${brl(r.por[c].sai)}</td>
+                    <td class="py-2 text-right whitespace-nowrap font-semibold">${brl(r.por[c].fim)}</td></tr>`).join('');
+            document.getElementById('relmes-resumo').innerHTML = `
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-900 border border-slate-700 rounded-lg p-3"><p class="text-xs text-slate-400">Entradas no mês</p><p class="font-bold text-emerald-400">${brl(r.ent)}</p></div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-lg p-3"><p class="text-xs text-slate-400">Saídas no mês</p><p class="font-bold text-rose-400">${brl(r.sai)}</p></div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-lg p-3 col-span-2"><p class="text-xs text-slate-400">Despesas da Conta Principal no mês</p><p class="font-bold">${brl((r.por['Conta Principal'] || { sai: 0 }).sai)}</p></div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead><tr class="text-slate-400 uppercase text-[11px]"><th class="py-2 pr-2">Conta</th><th class="py-2 pr-2 text-right">Início</th><th class="py-2 pr-2 text-right">Entradas</th><th class="py-2 pr-2 text-right">Saídas</th><th class="py-2 text-right">Fim do mês</th></tr></thead>
+                        <tbody>${linhas}</tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-slate-400">${r.doMes.length} movimentação(ões) neste mês. O PDF traz a lista completa.</p>`;
+        }
+        function exportarRelatorioMensalPDF(btn) {
+            exportarPDF(btn, () => {
+                const ym = document.getElementById('relmes-mes').value, r = calcularMes(ym);
+                const resumo = [`Entradas no mês: ${brl(r.ent)}   |   Saídas no mês: ${brl(r.sai)}   |   Despesas da Conta Principal: ${brl((r.por['Conta Principal'] || { sai: 0 }).sai)}`];
+                r.contas.forEach(c => resumo.push(`${c}: início ${brl(r.por[c].ini)}  →  fim do mês ${brl(r.por[c].fim)}`));
+                const linhas = r.doMes.length ? r.doMes.map(f => [fmtDate(f.date), f.description, f.category, f.account || 'Conta Principal', f.tower || 'Geral', tipoFin(f.type)[0], brl(f.amount), f.created_by || '-'])
+                    : [['—', 'Nenhuma movimentação neste mês', '', '', '', '', '', '']];
+                const blob = gerarPDF({
+                    titulo: `Relatório Mensal — ${mesLabel(ym)}`, subtitulo: `${r.doMes.length} movimentação(ões) no mês`,
+                    resumo,
+                    colunas: [{ t: 'Data', w: 8 }, { t: 'Descrição', w: 22 }, { t: 'Categoria', w: 13 }, { t: 'Conta', w: 13 }, { t: 'Torre / Setor', w: 12 }, { t: 'Tipo', w: 8 }, { t: 'Valor', w: 11, align: 'right' }, { t: 'Lançado por', w: 13 }],
+                    linhas
+                });
+                return { blob, nome: `relatorio-mensal-${ym}.pdf`, desc: `Relatório mensal de ${mesLabel(ym)}` };
             });
         }
         function exportarManutencaoPDF(btn) {

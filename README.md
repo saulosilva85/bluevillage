@@ -28,6 +28,7 @@ O sistema é um único arquivo (`index.html`) publicado pelo **GitHub Pages**. O
 
 ### Financeiro
 - Movimentações de **Entrada** e **Saída (Despesa)**, com descrição, categoria, **conta**, torre (ou Condomínio Geral), valor e data.
+- **Relatório mensal:** botão no Financeiro. Escolha o mês e veja, sem alterar nada: saldo no início e no fim do mês de cada conta, entradas, saídas e despesas da Conta Principal. O **Baixar PDF do mês** gera o relatório com a lista de movimentações do mês. Meses sem movimentação mostram o saldo carregado do mês anterior.
 - **Categoria:** lista com *Contrato Fixo*, *Avulso* e *Concessionárias*. Escolha **Outra (digitar...)** para informar outra categoria. Lançamentos antigos com categoria livre aparecem como *Outra*, com o texto preenchido.
 - **Torre / Setor:** Condomínio Geral, Torre Jurerê, Torre Gunga, Torre Itacaré, Salão de Festa, Academia, Campinho, Bicicletário, Casa de Lixo, Estacionamento Visitantes, Guarita, Administração, Parquinho, Estacionamento Interno, Áreas Comuns, Churrasqueira Externa e Piscina.
 - **Contas:** Conta Principal, Fundo de Reserva e Salão de Festa.
