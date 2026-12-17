@@ -198,13 +198,6 @@
                         </div>
                     </div>
 
-                    <div id="budget-alert-banner" class="p-4 rounded-xl border flex items-center space-x-3 bg-emerald-500/10 border-emerald-500/30 text-emerald-400">
-                        <i id="budget-alert-icon" class="fa-solid fa-circle-check text-xl"></i>
-                        <div>
-                            <h4 id="budget-alert-title" class="font-bold text-sm">Orçamento sob controle</h4>
-                            <p id="budget-alert-desc" class="text-xs opacity-90">As despesas do mês estão dentro do limite de 5 salários mínimos.</p>
-                        </div>
-                    </div>
 
                     <button type="button" id="dash-stock-alert" onclick="verEstoqueBaixo()" class="hidden w-full text-left p-4 rounded-xl border flex items-center space-x-3 bg-amber-500/10 border-amber-500/30 text-amber-400 hover:border-amber-400">
                         <i class="fa-solid fa-boxes-stacked text-xl"></i>
@@ -999,8 +992,7 @@
                 </select>
                 </div>
                 <select id="fin-type" onchange="dicaSaldo()" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-slate-100">
-                    <option value="entrada">Entrada (soma ao saldo)</option>
-                    <option value="saldo">Saldo da Conta (substitui o valor)</option>
+                    <option value="entrada">Entrada</option>
                     <option value="saida">Saída (Despesa)</option>
                 </select>
                 <p id="fin-saldo-hint" class="hidden text-xs text-sky-300 -mt-2">O valor informado passa a ser o saldo da conta. Ele substitui o valor anterior, não soma.</p>
@@ -1528,7 +1520,9 @@
             outraCatF.classList.toggle('hidden', naListaF || !f.category);
             document.getElementById('fin-account').value = f.account || 'Conta Principal';
             document.getElementById('fin-tower').value = f.tower || 'Geral';
-            document.getElementById('fin-type').value = f.type;
+            const selTipoF = document.getElementById('fin-type');
+            if (f.type === 'saldo' && ![...selTipoF.options].some(o => o.value === 'saldo')) selTipoF.add(new Option('Saldo da Conta (substitui o valor)', 'saldo'));
+            selTipoF.value = f.type;
             document.getElementById('fin-amount').value = f.amount;
             document.getElementById('fin-date').value = f.date;
             dicaSaldo(); fecharCal(); syncDatas();
@@ -1714,27 +1708,6 @@
                 el.innerText = brl(v); el.classList.toggle(cor, v >= 0); el.classList.toggle('text-rose-400', v < 0);
             });
             document.getElementById('dash-expenses').innerText = brl(monthExpenses);
-
-            const alertBanner = document.getElementById('budget-alert-banner');
-            const alertIcon = document.getElementById('budget-alert-icon');
-            const alertTitle = document.getElementById('budget-alert-title');
-            const alertDesc = document.getElementById('budget-alert-desc');
-            if (monthExpenses > TETO_GASTOS) {
-                alertBanner.className = "p-4 rounded-xl border flex items-center space-x-3 bg-rose-500/10 border-rose-500/30 text-rose-400 animate-pulse";
-                alertIcon.className = "fa-solid fa-triangle-exclamation text-xl";
-                alertTitle.innerText = "ALERTA CRÍTICO: TETO DE GASTOS ULTRAPASSADO!";
-                alertDesc.innerText = `As despesas do mês ultrapassaram o limite de 5 salários mínimos.`;
-            } else if (monthExpenses >= TETO_GASTOS * 0.8) {
-                alertBanner.className = "p-4 rounded-xl border flex items-center space-x-3 bg-amber-500/10 border-amber-500/30 text-amber-400";
-                alertIcon.className = "fa-solid fa-circle-exclamation text-xl";
-                alertTitle.innerText = "ATENÇÃO: Próximo ao limite de gastos";
-                alertDesc.innerText = `Você atingiu mais de 80% do teto permitido.`;
-            } else {
-                alertBanner.className = "p-4 rounded-xl border flex items-center space-x-3 bg-emerald-500/10 border-emerald-500/30 text-emerald-400";
-                alertIcon.className = "fa-solid fa-circle-check text-xl";
-                alertTitle.innerText = "Orçamento sob controle";
-                alertDesc.innerText = `As despesas estão dentro do limite seguro.`;
-            }
 
             /* fornecedores */
             filterSuppliers();
