@@ -135,8 +135,6 @@ create table if not exists public.stock_moves (
   usuario       text,
   created_at    timestamptz not null default now()
 );
--- contratos agora são só arquivos (empresa deixou de ser obrigatória)
-alter table public.contratos alter column empresa drop not null;
 
 create index if not exists stock_moves_item on public.stock_moves (item_id, id desc);
 
@@ -178,6 +176,8 @@ create table if not exists public.contratos (
   enviado_por  text,
   enviado_em   timestamptz not null default now()
 );
+-- contratos agora são só arquivos (empresa deixou de ser obrigatória)
+alter table public.contratos alter column empresa drop not null;
 
 create table if not exists public.audit_logs (
   id        bigint generated always as identity primary key,
@@ -415,6 +415,54 @@ begin
 end $$;
 revoke execute on function public.zerar_sistema(text)          from public, anon;
 grant  execute on function public.zerar_sistema(text)          to authenticated;
+
+-- Restaurar backup: substitui os dados pelos do arquivo .json (exige a senha do admin, conferida aqui no banco).
+-- Só mexe nas tabelas que estão no arquivo. Não restaura usuários de login (perfis) nem a senha.
+-- Tudo acontece numa única transação: se algo der errado, nada muda.
+create or replace function public.restaurar_backup(senha text, dados jsonb) returns text
+language plpgsql security definer set search_path = public, extensions as $$
+declare h text; t text; restauradas text[] := '{}'; seq text;
+  apagar  text[] := array['stock_moves','stock_items','quotes','maintenance','suppliers','transactions','inventario','documentos','contratos','permissoes','audit_logs','config'];
+  inserir text[] := array['config','permissoes','suppliers','maintenance','quotes','transactions','inventario','documentos','contratos','stock_items','stock_moves','audit_logs'];
+  com_id  text[] := array['transactions','suppliers','maintenance','quotes','stock_items','stock_moves','inventario','contratos','audit_logs'];
+begin
+  if not public.pode('database') then raise exception 'Não autorizado'; end if;
+  select encrypted_password into h from auth.users where email = 'admin@bluevillage.app';
+  if h is null or h <> extensions.crypt(coalesce(senha, ''), h) then raise exception 'Senha incorreta'; end if;
+  if jsonb_typeof(dados) is distinct from 'object' or jsonb_typeof(dados->'tabelas') is distinct from 'object' then
+    raise exception 'Arquivo inválido: não é um backup do Blue Village.';
+  end if;
+  -- confere o formato antes de apagar qualquer coisa
+  foreach t in array inserir loop
+    if (dados->'tabelas') ? t then
+      if jsonb_typeof(dados->'tabelas'->t) is distinct from 'array' then raise exception 'Backup inválido na tabela %', t; end if;
+      restauradas := restauradas || t;
+    end if;
+  end loop;
+  -- desliga as regras de negócio (ex.: estoque) só durante a restauração: os saldos já vêm gravados no arquivo
+  foreach t in array restauradas loop execute format('alter table public.%I disable trigger user', t); end loop;
+  foreach t in array apagar loop
+    if t = any(restauradas) then execute format('delete from public.%I', t); end if;
+  end loop;
+  foreach t in array inserir loop
+    if t = any(restauradas) then
+      execute format('insert into public.%I overriding system value select * from jsonb_populate_recordset(null::public.%I, $1)', t, t) using dados->'tabelas'->t;
+    end if;
+  end loop;
+  -- a numeração continua depois do último registro restaurado
+  foreach t in array com_id loop
+    if t = any(restauradas) then
+      seq := pg_get_serial_sequence('public.' || t, 'id');
+      if seq is not null then execute format('select setval(%L, coalesce((select max(id) from public.%I), 0) + 1, false)', seq, t); end if;
+    end if;
+  end loop;
+  foreach t in array restauradas loop execute format('alter table public.%I enable trigger user', t); end loop;
+  insert into public.audit_logs (action, details) values ('RESTAURAR_BACKUP',
+    format('Backup restaurado pelo administrador (arquivo exportado em %s por %s).', coalesce(dados->>'exportadoEm', '-'), coalesce(dados->>'exportadoPor', '-')));
+  return array_to_string(restauradas, ', ');
+end $$;
+revoke execute on function public.restaurar_backup(text, jsonb) from public, anon;
+grant  execute on function public.restaurar_backup(text, jsonb) to authenticated;
 
 revoke execute on function public.senha_inicial_hash()          from public, anon, authenticated;
 revoke execute on function public.bootstrap_admin(text)         from public, anon;
